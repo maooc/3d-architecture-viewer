@@ -64,6 +64,75 @@
         <div class="control-group">
             <button id="rotateBtn" class="btn active">自动旋转</button>
         </div>
+        
+        <div class="control-group">
+            <button id="walkModeBtn" class="btn">进入漫游模式</button>
+        </div>
+        
+        <div class="control-group">
+            <button id="materialBtn" class="btn">材质编辑器</button>
+        </div>
+    </div>
+    
+    <div id="materialPanel" class="material-panel hidden">
+        <h3>材质编辑器</h3>
+        
+        <div class="control-group">
+            <label>预设风格</label>
+            <select id="materialPreset">
+                <option value="modern">现代风格</option>
+                <option value="classic">古典风格</option>
+                <option value="industrial">工业风格</option>
+                <option value="minimalist">极简风格</option>
+                <option value="custom">自定义</option>
+            </select>
+        </div>
+        
+        <div id="customMaterialControls">
+            <div class="control-group">
+                <label>外墙颜色</label>
+                <input type="color" id="wallColor" value="#888888">
+            </div>
+            
+            <div class="control-group">
+                <label>玻璃颜色</label>
+                <input type="color" id="glassColor" value="#88ccff">
+            </div>
+            
+            <div class="control-group">
+                <label>金属度</label>
+                <input type="range" id="metalness" min="0" max="1" step="0.05" value="0.1">
+            </div>
+            
+            <div class="control-group">
+                <label>粗糙度</label>
+                <input type="range" id="roughness" min="0" max="1" step="0.05" value="0.5">
+            </div>
+            
+            <div class="control-group">
+                <label>玻璃折射率</label>
+                <input type="range" id="glassRefraction" min="0" max="2" step="0.1" value="0.9">
+            </div>
+            
+            <div class="control-group">
+                <label>玻璃反射</label>
+                <input type="range" id="glassReflectivity" min="0" max="1" step="0.05" value="0.5">
+            </div>
+        </div>
+        
+        <button id="applyMaterialBtn" class="btn">应用材质</button>
+        <button id="closeMaterialBtn" class="btn btn-secondary">关闭</button>
+    </div>
+    
+    <div id="walkInstructions" class="walk-instructions hidden">
+        <div class="instructions-content">
+            <h3>漫游模式</h3>
+            <p><strong>W/A/S/D</strong> - 移动</p>
+            <p><strong>鼠标</strong> - 视角控制</p>
+            <p><strong>Shift</strong> - 加速移动</p>
+            <p><strong>ESC</strong> - 退出漫游模式</p>
+            <p class="hint">点击屏幕开始漫游</p>
+        </div>
     </div>
     
     <div id="info">
