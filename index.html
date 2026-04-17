@@ -64,6 +64,46 @@
         <div class="control-group">
             <button id="rotateBtn" class="btn active">自动旋转</button>
         </div>
+        
+        <div class="control-group">
+            <button id="firstPersonBtn" class="btn">第一人称漫游</button>
+        </div>
+        
+        <h3 style="margin-top: 20px; margin-bottom: 15px; color: #4caf50; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px;">材质编辑</h3>
+        
+        <div class="control-group">
+            <label>材质预设</label>
+            <select id="materialPreset">
+                <option value="modern">现代风格</option>
+                <option value="classic">古典风格</option>
+                <option value="industrial">工业风格</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <label>外墙颜色</label>
+            <input type="color" id="wallColor" value="#888888">
+        </div>
+        
+        <div class="control-group">
+            <label>玻璃颜色</label>
+            <input type="color" id="glassColor" value="#88ccff">
+        </div>
+        
+        <div class="control-group">
+            <label>金属度</label>
+            <input type="range" id="metalness" min="0" max="1" step="0.05" value="0.3">
+        </div>
+        
+        <div class="control-group">
+            <label>粗糙度</label>
+            <input type="range" id="roughness" min="0" max="1" step="0.05" value="0.7">
+        </div>
+    </div>
+    
+    <div id="walkthrough-hint">
+        <p>按 <strong>ESC</strong> 退出漫游模式</p>
+        <p><strong>W A S D</strong> 移动 | <strong>鼠标</strong> 控制视角</p>
     </div>
     
     <div id="info">

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 
 class ArchitectureViewer {
     constructor() {
@@ -17,6 +18,21 @@ class ArchitectureViewer {
         this.clock = new THREE.Clock();
         this.frameCount = 0;
         this.lastTime = performance.now();
+        
+        this.isFirstPerson = false;
+        this.moveForward = false;
+        this.moveBackward = false;
+        this.moveLeft = false;
+        this.moveRight = false;
+        this.velocity = new THREE.Vector3();
+        this.direction = new THREE.Vector3();
+        this.playerHeight = 1.7;
+        
+        this.wallColor = 0x888888;
+        this.glassColor = 0x88ccff;
+        this.metalness = 0.3;
+        this.roughness = 0.7;
+        this.materialPreset = 'modern';
         
         this.init();
         this.createBuilding();
@@ -47,6 +63,8 @@ class ArchitectureViewer {
         this.controls.enableDamping = true;
         this.controls.dampingFactor = 0.05;
         this.controls.maxPolarAngle = Math.PI / 2;
+        
+        this.fpControls = new PointerLockControls(this.camera, document.body);
         
         this.createLights();
         this.createGround();
@@ -229,23 +247,29 @@ class ArchitectureViewer {
         const group = new THREE.Group();
         
         const frameGeometry = new THREE.BoxGeometry(width, height, depth);
-        const frameMaterial = new THREE.MeshPhongMaterial({
-            color: 0x888888,
+        const frameMaterial = new THREE.MeshStandardMaterial({
+            color: this.wallColor,
+            metalness: this.metalness,
+            roughness: this.roughness,
             wireframe: this.displayMode === 'wireframe'
         });
         const frame = new THREE.Mesh(frameGeometry, frameMaterial);
         frame.castShadow = true;
         frame.receiveShadow = true;
+        frame.userData.isWall = true;
         group.add(frame);
         
         const glassGeometry = new THREE.BoxGeometry(width * 0.95, height * 0.9, depth * 0.95);
-        const glassMaterial = new THREE.MeshPhongMaterial({
-            color: 0x88ccff,
+        const glassMaterial = new THREE.MeshStandardMaterial({
+            color: this.glassColor,
+            metalness: this.metalness * 0.5,
+            roughness: this.roughness * 0.3,
             transparent: true,
             opacity: this.displayMode === 'xray' ? 0.2 : this.glassOpacity,
             side: THREE.DoubleSide
         });
         const glass = new THREE.Mesh(glassGeometry, glassMaterial);
+        glass.userData.isGlass = true;
         group.add(glass);
         
         const windowCount = Math.floor(width / 3);
@@ -292,6 +316,39 @@ class ArchitectureViewer {
         this.floors = [];
     }
     
+    toggleFirstPerson() {
+        this.isFirstPerson = !this.isFirstPerson;
+        
+        const hint = document.getElementById('walkthrough-hint');
+        
+        if (this.isFirstPerson) {
+            this.controls.enabled = false;
+            this.autoRotate = false;
+            document.getElementById('rotateBtn').classList.remove('active');
+            this.camera.position.set(0, this.playerHeight, this.buildingWidth * 0.4);
+            this.fpControls.lock();
+            hint.classList.add('active');
+        } else {
+            this.controls.enabled = true;
+            this.camera.position.set(50, 40, 50);
+            this.fpControls.unlock();
+            hint.classList.remove('active');
+        }
+        
+        this.updateFirstPersonUI();
+    }
+    
+    updateFirstPersonUI() {
+        const btn = document.getElementById('firstPersonBtn');
+        if (this.isFirstPerson) {
+            btn.classList.add('active');
+            btn.textContent = '退出漫游模式';
+        } else {
+            btn.classList.remove('active');
+            btn.textContent = '第一人称漫游';
+        }
+    }
+    
     toggleExplode() {
         this.isExploded = !this.isExploded;
         
@@ -306,12 +363,95 @@ class ArchitectureViewer {
         });
     }
     
+    updateFirstPersonMovement() {
+        if (!this.isFirstPerson) return;
+        
+        const delta = this.clock.getDelta();
+        
+        this.velocity.x -= this.velocity.x * 10.0 * delta;
+        this.velocity.z -= this.velocity.z * 10.0 * delta;
+        
+        this.direction.z = Number(this.moveForward) - Number(this.moveBackward);
+        this.direction.x = Number(this.moveRight) - Number(this.moveLeft);
+        this.direction.normalize();
+        
+        if (this.moveForward || this.moveBackward) {
+            this.velocity.z -= this.direction.z * 200.0 * delta;
+        }
+        if (this.moveLeft || this.moveRight) {
+            this.velocity.x -= this.direction.x * 200.0 * delta;
+        }
+        
+        this.fpControls.moveRight(-this.velocity.x * delta);
+        this.fpControls.moveForward(-this.velocity.z * delta);
+        
+        this.camera.position.y = this.playerHeight;
+    }
+    
     updateExplodeAnimation() {
         this.floors.forEach((floor) => {
             if (floor.userData.targetY !== undefined) {
                 floor.position.y += (floor.userData.targetY - floor.position.y) * 0.1;
             }
         });
+    }
+    
+    updateMaterials() {
+        this.floors.forEach((floor) => {
+            floor.traverse((child) => {
+                if (child.material) {
+                    if (child.userData.isWall) {
+                        child.material.color.setHex(this.wallColor);
+                        child.material.metalness = this.metalness;
+                        child.material.roughness = this.roughness;
+                    }
+                    if (child.userData.isGlass) {
+                        child.material.color.setHex(this.glassColor);
+                        child.material.metalness = this.metalness * 0.5;
+                        child.material.roughness = this.roughness * 0.3;
+                        child.material.opacity = this.displayMode === 'xray' ? 0.2 : this.glassOpacity;
+                    }
+                }
+            });
+        });
+    }
+    
+    applyMaterialPreset(preset) {
+        const presets = {
+            modern: {
+                wallColor: 0xaaaaaa,
+                glassColor: 0x88ccff,
+                metalness: 0.4,
+                roughness: 0.3
+            },
+            classic: {
+                wallColor: 0xd4a574,
+                glassColor: 0xb4d7e8,
+                metalness: 0.1,
+                roughness: 0.8
+            },
+            industrial: {
+                wallColor: 0x5a5a5a,
+                glassColor: 0x8899aa,
+                metalness: 0.8,
+                roughness: 0.5
+            }
+        };
+        
+        const config = presets[preset];
+        if (config) {
+            this.wallColor = config.wallColor;
+            this.glassColor = config.glassColor;
+            this.metalness = config.metalness;
+            this.roughness = config.roughness;
+            
+            document.getElementById('wallColor').value = '#' + config.wallColor.toString(16).padStart(6, '0');
+            document.getElementById('glassColor').value = '#' + config.glassColor.toString(16).padStart(6, '0');
+            document.getElementById('metalness').value = config.metalness;
+            document.getElementById('roughness').value = config.roughness;
+            
+            this.updateMaterials();
+        }
     }
     
     updateDisplayMode() {
@@ -325,7 +465,7 @@ class ArchitectureViewer {
                         child.material.opacity = 0.3;
                     } else {
                         child.material.wireframe = false;
-                        if (child.material.color && child.material.color.getHex() === 0x88ccff) {
+                        if (child.userData.isGlass) {
                             child.material.opacity = this.glassOpacity;
                         }
                     }
@@ -387,6 +527,82 @@ class ArchitectureViewer {
             this.autoRotate = !this.autoRotate;
             e.target.classList.toggle('active');
         });
+        
+        document.getElementById('firstPersonBtn').addEventListener('click', () => {
+            this.toggleFirstPerson();
+        });
+        
+        document.addEventListener('keydown', (e) => this.onKeyDown(e));
+        document.addEventListener('keyup', (e) => this.onKeyUp(e));
+        
+        this.fpControls.addEventListener('unlock', () => {
+            if (this.isFirstPerson) {
+                this.toggleFirstPerson();
+            }
+        });
+        
+        document.getElementById('materialPreset').addEventListener('change', (e) => {
+            this.applyMaterialPreset(e.target.value);
+        });
+        
+        document.getElementById('wallColor').addEventListener('input', (e) => {
+            this.wallColor = parseInt(e.target.value.replace('#', ''), 16);
+            this.updateMaterials();
+        });
+        
+        document.getElementById('glassColor').addEventListener('input', (e) => {
+            this.glassColor = parseInt(e.target.value.replace('#', ''), 16);
+            this.updateMaterials();
+        });
+        
+        document.getElementById('metalness').addEventListener('input', (e) => {
+            this.metalness = parseFloat(e.target.value);
+            this.updateMaterials();
+        });
+        
+        document.getElementById('roughness').addEventListener('input', (e) => {
+            this.roughness = parseFloat(e.target.value);
+            this.updateMaterials();
+        });
+    }
+    
+    onKeyDown(e) {
+        switch (e.code) {
+            case 'KeyW':
+                this.moveForward = true;
+                break;
+            case 'KeyA':
+                this.moveLeft = true;
+                break;
+            case 'KeyS':
+                this.moveBackward = true;
+                break;
+            case 'KeyD':
+                this.moveRight = true;
+                break;
+            case 'Escape':
+                if (this.isFirstPerson) {
+                    this.toggleFirstPerson();
+                }
+                break;
+        }
+    }
+    
+    onKeyUp(e) {
+        switch (e.code) {
+            case 'KeyW':
+                this.moveForward = false;
+                break;
+            case 'KeyA':
+                this.moveLeft = false;
+                break;
+            case 'KeyS':
+                this.moveBackward = false;
+                break;
+            case 'KeyD':
+                this.moveRight = false;
+                break;
+        }
     }
     
     updateInfo() {
@@ -413,7 +629,7 @@ class ArchitectureViewer {
     animate() {
         requestAnimationFrame(() => this.animate());
         
-        if (this.autoRotate) {
+        if (this.autoRotate && !this.isFirstPerson) {
             this.controls.autoRotate = true;
             this.controls.autoRotateSpeed = 0.5;
         } else {
@@ -421,7 +637,10 @@ class ArchitectureViewer {
         }
         
         this.updateExplodeAnimation();
-        this.controls.update();
+        this.updateFirstPersonMovement();
+        if (!this.isFirstPerson) {
+            this.controls.update();
+        }
         this.updateFPS();
         
         this.renderer.render(this.scene, this.camera);
