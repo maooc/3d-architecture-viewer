@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D建筑可视化</title>
+    <link rel="stylesheet" href="src/main.css">
+</head>
+<body>
+    <div id="container"></div>
+    
+    <div id="controls">
+        <h2>3D建筑可视化</h2>
+        <p>交互式建筑模型展示</p>
+        
+        <div class="control-group">
+            <label>建筑类型</label>
+            <select id="buildingType">
+                <option value="skyscraper">摩天大楼</option>
+                <option value="house">住宅</option>
+                <option value="office">办公楼</option>
+                <option value="museum">博物馆</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <label>楼层高度</label>
+            <input type="range" id="floorHeight" min="2" max="10" step="0.5" value="4">
+        </div>
+        
+        <div class="control-group">
+            <label>楼层数量</label>
+            <input type="range" id="floorCount" min="3" max="30" step="1" value="15">
+        </div>
+        
+        <div class="control-group">
+            <label>建筑宽度</label>
+            <input type="range" id="buildingWidth" min="10" max="50" step="1" value="20">
+        </div>
+        
+        <div class="control-group">
+            <label>玻璃透明度</label>
+            <input type="range" id="glassOpacity" min="0.1" max="1" step="0.1" value="0.5">
+        </div>
+        
+        <div class="control-group">
+            <label>显示模式</label>
+            <select id="displayMode">
+                <option value="solid">实体模式</option>
+                <option value="wireframe">线框模式</option>
+                <option value="xray">X光模式</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <label>时间</label>
+            <input type="range" id="timeOfDay" min="0" max="24" step="0.5" value="12">
+        </div>
+        
+        <div class="control-group">
+            <button id="explodeBtn" class="btn">分解视图</button>
+        </div>
+        
+        <div class="control-group">
+            <button id="rotateBtn" class="btn active">自动旋转</button>
+        </div>
+    </div>
+    
+    <div id="info">
+        <span id="floorInfo">楼层: 0</span>
+        <span id="fps">FPS: 0</span>
+    </div>
+    
+    <script type="module" src="src/main.js"></script>
+</body>
+</html>
